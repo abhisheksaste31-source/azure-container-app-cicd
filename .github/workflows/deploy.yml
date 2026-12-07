@@ -1,9 +1,11 @@
+
 name: Deploy HTML to Azure Container Apps
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 env:
   IMAGE_NAME: html-app
@@ -12,33 +14,33 @@ env:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
 
-    - name: Checkout
-      uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: Login to Azure
-      uses: azure/login@v1
-      with:
-        creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-    # Use ACR login via Azure CLI (no password needed)
-    - name: Login to ACR
-      run: |
-        az acr login --name $(echo $REGISTRY | cut -d'.' -f1)
+      - name: Login to ACR
+        run: |
+          az acr login --name abhii
 
-    - name: Build image
-      run: |
-        docker build --platform linux/amd64 -t $REGISTRY/$IMAGE_NAME:${{ github.sha }} .
+      - name: Build image
+        run: |
+          docker build --platform linux/amd64 -t $REGISTRY/$IMAGE_NAME:${{ github.sha }} .
 
-    - name: Push image
-      run: |
-        docker push $REGISTRY/$IMAGE_NAME:${{ github.sha }}
+      - name: Push image
+        run: |
+          docker push $REGISTRY/$IMAGE_NAME:${{ github.sha }}
 
-    - name: Deploy to Container Apps
-      run: |
-        az containerapp update \
-          --name abhicontapp \
-          --resource-group Pune-RG \
-          --image $REGISTRY/$IMAGE_NAME:${{ github.sha }}
+      - name: Deploy to Container Apps
+        run: |
+          az containerapp update \
+            --name abhicontapp-v2 \
+            --resource-group Pune-RG \
+            --image $REGISTRY/$IMAGE_NAME:${{ github.sha }}
